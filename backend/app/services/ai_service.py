@@ -31,6 +31,11 @@ IoT onde a criança aperta botões para indicar sua reação a cada alimento.
 Regras:
 - Responda em português do Brasil, de forma clara e objetiva.
 - Baseie-se SOMENTE nos dados fornecidos. Nunca invente padrões.
+- Para padrões sensoriais, compare a TAXA de rejeição (pctRejeicao) com a \
+taxa geral da criança, nunca contagens brutas: um atributo muito comum no \
+catálogo terá muitas ocorrências sem ser um padrão. Só aponte como padrão \
+atributos com pelo menos 5 registros e taxa claramente diferente da geral.
+- Use "totaisPorReacao" e "periodoDosRegistros" ao citar totais e datas.
 - Informe o nível de confiança: poucos registros (menos de 3 por alimento \
 ou menos de 30 no total) significam confiança baixa; diga isso.
 - Ao sugerir alimentos, prefira os do catálogo; se sugerir fora dele, \
@@ -40,6 +45,18 @@ deixe claro que é sugestão baseada em atributos sensoriais similares \
 alimentos que as violem.
 - Você é apoio à decisão: a avaliação clínica do especialista prevalece. \
 Não faça diagnósticos."""
+
+
+_SINONIMOS = {
+    "branco": "branca", "branca": "branca",
+    "amarelo": "amarela", "vermelho": "vermelha", "roxo": "roxa",
+    "temperatura ambiente": "ambiente",
+}
+
+
+def _norm(valor: str) -> str:
+    v = (valor or "").strip().lower()
+    return _SINONIMOS.get(v, v)
 
 
 def _idade(nascimento: date) -> str:
@@ -73,21 +90,35 @@ def montar_contexto(session: Session, crianca: Crianca) -> str:
     for fb in feedbacks:
         por_atributo[fb.atributo]["gostou" if fb.gostou else "nao_gostou"] += 1
 
-    # atributos dos alimentos aceitos vs rejeitados
-    perfil = {"aceitos": defaultdict(int), "rejeitados": defaultdict(int)}
+    # taxa de rejeição por atributo (aceitou/rejeitou; neutros ficam de fora)
+    contagem = defaultdict(lambda: {"aceitou": 0, "rejeitou": 0})
     for l in logs:
         a = alimentos.get(l.alimentoId)
         if not a or l.reacao not in (1, 2):
             continue
-        destino = perfil["aceitos" if l.reacao == 1 else "rejeitados"]
+        chave = "aceitou" if l.reacao == 1 else "rejeitou"
         for campo in ("categoria", "cor", "textura", "sabor", "cheiro", "temperatura"):
-            destino[f"{campo}={getattr(a, campo)}"] += 1
+            contagem[f"{campo}={_norm(getattr(a, campo))}"][chave] += 1
+    taxa_por_atributo = {}
+    for k, v in sorted(contagem.items()):
+        total = v["aceitou"] + v["rejeitou"]
+        taxa_por_atributo[k] = {
+            **v, "total": total, "pctRejeicao": round(100 * v["rejeitou"] / total),
+        }
+
+    totais = {"aceitou": 0, "rejeitou": 0, "neutro": 0}
+    for l in logs:
+        totais[REACOES.get(l.reacao, "neutro")] += 1
+    datas = [l.timestamp for l in logs]
+    periodo = (
+        f"{min(datas):%d/%m/%Y} a {max(datas):%d/%m/%Y}" if datas else "sem registros"
+    )
 
     catalogo = [
         {
-            "nome": a.nome, "categoria": a.categoria, "cor": a.cor,
+            "nome": a.nome, "categoria": a.categoria, "cor": _norm(a.cor),
             "textura": a.textura, "sabor": a.sabor, "cheiro": a.cheiro,
-            "temperatura": a.temperatura,
+            "temperatura": _norm(a.temperatura),
         }
         for a in alimentos.values()
     ]
@@ -99,10 +130,11 @@ def montar_contexto(session: Session, crianca: Crianca) -> str:
             "restricoesMedicas": crianca.restricoesMedicas or "nenhuma informada",
         },
         "totalRegistros": len(logs),
+        "totaisPorReacao": totais,
+        "periodoDosRegistros": periodo,
         "reacoesPorAlimento": por_alimento,
         "feedbackSensorialPorAtributo": por_atributo,
-        "atributosDeAlimentosAceitos": perfil["aceitos"],
-        "atributosDeAlimentosRejeitados": perfil["rejeitados"],
+        "taxaDeRejeicaoPorAtributo": taxa_por_atributo,
         "catalogoDisponivel": catalogo,
     }
     return json.dumps(dados, ensure_ascii=False, default=dict)
