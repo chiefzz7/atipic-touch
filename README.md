@@ -1,7 +1,5 @@
 # 🧠 AtipicTouch
 
-##  Para acompanhar as atualizações mais recentes, mude para a branch `develop`
-
 Bem-vindo ao repositório oficial da Atipic Touch, sistema para auxiliar Mães de Crianças Não Verbais com Seletividade Alimentar. Este é um projeto de Engenharia de Sistemas Híbridos (IoT + Nuvem) dividido em quatro grandes pilares.
 
 ## 📂 Arquitetura do Monorepo
