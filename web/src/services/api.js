@@ -20,7 +20,7 @@ export async function getToken() {
   return token;
 }
 
-async function http(endpoint, options = {}) {
+export async function http(endpoint, options = {}) {
   const token = await getToken();
   const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,

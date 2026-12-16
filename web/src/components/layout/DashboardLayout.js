@@ -11,6 +11,7 @@ const MENU = [
   { name: 'Dashboard', icon: 'pie-chart', route: '/dashboard' },
   { name: 'Pacientes', icon: 'users', route: '/patients' },
   { name: 'Relatórios', icon: 'clipboard', route: '/reports' },
+  { name: 'Assistente IA', icon: 'message-circle', route: '/ai' },
   { name: 'Configurações', icon: 'settings', route: '/settings' },
 ];
 

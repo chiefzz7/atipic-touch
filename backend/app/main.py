@@ -7,6 +7,7 @@ from app.routes import child_routes
 from app.routes import food_routes
 from app.routes import log_routes
 from app.routes import professional_routes
+from app.routes import ai_routes
 
 
 app = FastAPI(
@@ -22,6 +23,7 @@ app.include_router(child_routes.router)
 app.include_router(food_routes.router)
 app.include_router(log_routes.router)
 app.include_router(professional_routes.router)
+app.include_router(ai_routes.router)
 
 
 app.add_middleware(
