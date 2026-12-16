@@ -1,111 +1,579 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 
-export function BarChartCor() {
-  const data = [
-    { label: 'Verdes', value: '75%', height: 'h-[75%]', color: 'bg-[#528F33]' },
-    { label: 'Brancos', value: '50%', height: 'h-[50%]', color: 'bg-gray-300' },
-    { label: 'Vermelhos', value: '34%', height: 'h-[34%]', color: 'bg-[#D9534F]' },
-    { label: 'Amarelos', value: '55%', height: 'h-[55%]', color: 'bg-[#F59E0B]' },
-    { label: 'Marrons', value: '40%', height: 'h-[40%]', color: 'bg-[#8B4513]' },
+import {
+  View,
+  Text,
+} from 'react-native';
+
+import {
+  normalizeFoodColor,
+} from '../../utils/food';
+
+export function BarChartCor({
+  logs = [],
+}) {
+  const cores = {};
+
+  logs.forEach(
+    (log) => {
+      const cor =
+        normalizeFoodColor(
+          log.alimento?.cor
+        );
+
+      if (
+        cor ===
+        'Desconhecida'
+      ) {
+        return;
+      }
+
+      if (!cores[cor]) {
+        cores[cor] = {
+          total: 0,
+          aceitos: 0,
+        };
+      }
+
+      cores[cor].total += 1;
+
+      if (
+        log.reacao === 1
+      ) {
+        cores[cor].aceitos +=
+          1;
+      }
+    }
+  );
+
+  const data =
+    Object.entries(cores)
+      .map(
+        ([
+          label,
+          values,
+        ]) => ({
+          label,
+          total:
+            values.total,
+          value:
+            values.total > 0
+              ? Math.round(
+                  (
+                    values.aceitos /
+                    values.total
+                  ) *
+                    100
+                )
+              : 0,
+        })
+      )
+      .sort(
+        (
+          a,
+          b
+        ) =>
+          b.total -
+          a.total
+      );
+
+  const maxValue =
+    Math.max(
+      ...data.map(
+        (item) =>
+          item.value
+      ),
+      1
+    );
+
+  return (
+    <View>
+      <Text className="text-[13px] font-bold text-[#212134] mb-1">
+        Aceitação por Cor
+      </Text>
+
+      <Text className="text-[10px] text-[#6B6554] mb-4">
+        Taxa de aceitação por grupo de cores
+      </Text>
+
+      {data.length === 0 ? (
+        <View className="h-24 items-center justify-center">
+          <Text className="text-[11px] text-[#9A9279]">
+            Dados de cor ainda não disponíveis.
+          </Text>
+        </View>
+      ) : (
+        <View className="flex-row items-end justify-between h-24 border-b border-l border-[#DCE7D2] pb-1 pl-2">
+          {data.map(
+            (
+              item,
+              index
+            ) => {
+              const height =
+                Math.max(
+                  (
+                    item.value /
+                    maxValue
+                  ) *
+                    100,
+                  item.value > 0
+                    ? 5
+                    : 0
+                );
+
+              return (
+                <View
+                  key={index}
+                  className="items-center flex-1"
+                >
+                  <Text className="text-[9px] text-[#6B6554] mb-1">
+                    {
+                      item.value
+                    }
+                    %
+                  </Text>
+
+                  <View
+                    className="w-6 bg-[#528F33] rounded-t-sm"
+                    style={{
+                      height:
+                        `${height}%`,
+                    }}
+                  />
+
+                  <Text className="text-[8px] font-medium text-[#212134] mt-1">
+                    {
+                      item.label
+                    }
+                  </Text>
+
+                  <Text className="text-[7px] text-[#9A9279]">
+                    n=
+                    {
+                      item.total
+                    }
+                  </Text>
+                </View>
+              );
+            }
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function RadarChartTextura({
+  logs = [],
+}) {
+  const texturas = {};
+
+  logs.forEach(
+    (log) => {
+      const feedback =
+        log.feedbacks?.find(
+          (item) =>
+            item.atributo?.toUpperCase() ===
+            'TEXTURA'
+        );
+
+      if (!feedback) {
+        return;
+      }
+
+      const key =
+        feedback.gostou
+          ? 'Gostou'
+          : 'Não gostou';
+
+      if (
+        !texturas[key]
+      ) {
+        texturas[key] =
+          0;
+      }
+
+      texturas[key] += 1;
+    }
+  );
+
+  const gostou =
+    texturas['Gostou'] ||
+    0;
+
+  const naoGostou =
+    texturas[
+      'Não gostou'
+    ] || 0;
+
+  const total =
+    gostou +
+    naoGostou;
+
+  const taxa =
+    total > 0
+      ? Math.round(
+          (
+            gostou /
+            total
+          ) *
+            100
+        )
+      : 0;
+
+  return (
+    <View>
+      <Text className="text-[13px] font-bold text-[#212134] mb-1">
+        Feedback de Textura
+      </Text>
+
+      <Text className="text-[10px] text-[#6B6554] mb-4">
+        Percepção da criança sobre a textura
+      </Text>
+
+      {total === 0 ? (
+        <View className="h-24 items-center justify-center">
+          <Text className="text-[11px] text-[#9A9279]">
+            Nenhum feedback de textura encontrado.
+          </Text>
+        </View>
+      ) : (
+        <View className="h-24 items-center justify-center">
+          <Text className="text-[26px] font-extrabold text-[#528F33]">
+            {taxa}%
+          </Text>
+
+          <Text className="text-[10px] text-[#6B6554] mt-1">
+            {gostou}{' '}
+            gostaram da textura
+          </Text>
+
+          <Text className="text-[10px] text-[#6B6554]">
+            {naoGostou}{' '}
+            não gostaram
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function LineChartEvolucao({
+  logs = [],
+}) {
+  const agrupado = {};
+
+  logs.forEach(
+    (log) => {
+      if (
+        !log.timestamp
+      ) {
+        return;
+      }
+
+      const date =
+        new Date(
+          log.timestamp
+        );
+
+      const key =
+        date
+          .toISOString()
+          .split('T')[0];
+
+      const label =
+        date.toLocaleDateString(
+          'pt-BR',
+          {
+            day: '2-digit',
+            month:
+              '2-digit',
+          }
+        );
+
+      if (
+        !agrupado[key]
+      ) {
+        agrupado[key] = {
+          label,
+          tentativas: 0,
+          aceitacoes: 0,
+        };
+      }
+
+      agrupado[
+        key
+      ].tentativas += 1;
+
+      if (
+        log.reacao === 1
+      ) {
+        agrupado[
+          key
+        ].aceitacoes += 1;
+      }
+    }
+  );
+
+  const data =
+    Object.entries(
+      agrupado
+    )
+      .sort(
+        ([
+          dateA,
+        ], [
+          dateB,
+        ]) =>
+          dateA.localeCompare(
+            dateB
+          )
+      )
+      .map(
+        ([
+          ,
+          values,
+        ]) =>
+          values
+      );
+
+  return (
+    <View>
+      <Text className="text-[13px] font-bold text-[#212134] mb-1">
+        Evolução Temporal
+      </Text>
+
+      <Text className="text-[10px] text-[#6B6554] mb-4">
+        Tentativas vs Aceitações ao longo do tempo
+      </Text>
+
+      {data.length === 0 ? (
+        <View className="h-20 items-center justify-center">
+          <Text className="text-[11px] text-[#9A9279]">
+            Nenhum dado temporal disponível.
+          </Text>
+        </View>
+      ) : (
+        <View>
+          <View className="flex-row justify-center items-center gap-4 mb-2">
+            <View className="flex-row items-center">
+              <View className="w-2 h-2 rounded-full bg-[#9A9279] mr-1" />
+
+              <Text className="text-[9px] text-[#212134]">
+                Tentativas
+              </Text>
+            </View>
+
+            <View className="flex-row items-center">
+              <View className="w-2 h-2 rounded-full bg-[#528F33] mr-1" />
+
+              <Text className="text-[9px] text-[#212134]">
+                Aceitações
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row items-end justify-between h-20 border-b border-l border-[#DCE7D2] px-2 pb-1">
+            {data.map(
+              (
+                values,
+                index
+              ) => {
+                const max =
+                  Math.max(
+                    values.tentativas,
+                    1
+                  );
+
+                const attemptsHeight =
+                  (
+                    values.tentativas /
+                    max
+                  ) *
+                  100;
+
+                const acceptedHeight =
+                  (
+                    values.aceitacoes /
+                    max
+                  ) *
+                  100;
+
+                return (
+                  <View
+                    key={index}
+                    className="items-center flex-1"
+                  >
+                    <View className="flex-row items-end h-14 gap-1">
+                      <View
+                        className="w-2 bg-[#9A9279] rounded-t-sm"
+                        style={{
+                          height:
+                            `${attemptsHeight}%`,
+                        }}
+                      />
+
+                      <View
+                        className="w-2 bg-[#528F33] rounded-t-sm"
+                        style={{
+                          height:
+                            `${acceptedHeight}%`,
+                        }}
+                      />
+                    </View>
+
+                    <Text className="text-[8px] text-[#6B6554] mt-1">
+                      {
+                        values.label
+                      }
+                    </Text>
+                  </View>
+                );
+              }
+            )}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function ProgressReacoes({
+  logs = [],
+}) {
+  const tentativas =
+    logs.length;
+
+  const aceitacoes =
+    logs.filter(
+      (log) =>
+        log.reacao === 1
+    ).length;
+
+  const rejeicoes =
+    logs.filter(
+      (log) =>
+        log.reacao === 2
+    ).length;
+
+  const neutros =
+    logs.filter(
+      (log) =>
+        log.reacao === 3
+    ).length;
+
+  const calcularPercentual =
+    (valor) => {
+      return tentativas > 0
+        ? Math.round(
+            (
+              valor /
+              tentativas
+            ) *
+              100
+          )
+        : 0;
+    };
+
+  const dados = [
+    {
+      label:
+        'Aceitações',
+      valor:
+        aceitacoes,
+      percentual:
+        calcularPercentual(
+          aceitacoes
+        ),
+      color:
+        '#528F33',
+    },
+    {
+      label:
+        'Rejeições',
+      valor:
+        rejeicoes,
+      percentual:
+        calcularPercentual(
+          rejeicoes
+        ),
+      color:
+        '#D9534F',
+    },
+    {
+      label:
+        'Neutros',
+      valor:
+        neutros,
+      percentual:
+        calcularPercentual(
+          neutros
+        ),
+      color:
+        '#C29424',
+    },
   ];
 
   return (
-    <View className="flex-1">
-      <Text className="text-[13px] font-bold text-[#212134]">Aceitação por Cor</Text>
-      <Text className="text-[10px] text-[#6B7280] mb-4">Taxa de aceitação por grupo de cores</Text>
-      
-      <View className="flex-row items-end justify-between h-24 border-b border-l border-gray-100 pb-1 pl-2">
-        {data.map((item, index) => (
-          <View key={index} className="items-center w-8">
-            <Text className="text-[9px] text-[#6B7280] mb-1">{item.value}</Text>
-            <View className={`w-6 ${item.height} ${item.color} rounded-t-sm`} />
-          </View>
-        ))}
-      </View>
-      <View className="flex-row justify-between pl-2 mt-1">
-        {data.map((item, index) => (
-          <Text key={index} className="text-[8px] font-medium text-[#4B5563] w-8 text-center">{item.label}</Text>
-        ))}
-      </View>
-    </View>
-  );
-}
+    <View>
+      <Text className="text-[13px] font-bold text-[#212134] mb-1">
+        Distribuição das Reações
+      </Text>
 
-export function RadarChartTextura() {
-  return (
-    <View className="flex-1 items-center justify-center">
-      <View className="w-full">
-        <Text className="text-[13px] font-bold text-[#212134]">Aceitação por Textura</Text>
-        <Text className="text-[10px] text-[#6B7280] mb-2">Correlação entre textura e aceitação</Text>
-      </View>
-      <View className="relative w-28 h-28 items-center justify-center mt-2">
-        <Feather name="hexagon" size={100} color="#E5E7EB" />
-        <View className="absolute w-16 h-16 bg-blue-500/20 border border-blue-500 rounded-full" />
-        <Text className="absolute -top-3 text-[9px] font-bold text-[#4B5563]">Cremoso</Text>
-        <Text className="absolute -bottom-3 text-[9px] font-bold text-[#4B5563]">Sólido</Text>
-        <Text className="absolute -left-6 text-[9px] font-bold text-[#4B5563]">Pastoso</Text>
-        <Text className="absolute -right-8 text-[9px] font-bold text-[#4B5563]">Crocante</Text>
-      </View>
-    </View>
-  );
-}
+      <Text className="text-[10px] text-[#6B6554] mb-4">
+        Distribuição das respostas alimentares no período
+      </Text>
 
-export function LineChartEvolucao() {
-  return (
-    <View className="flex-1">
-      <Text className="text-[13px] font-bold text-[#212134]">Evolução Temporal</Text>
-      <Text className="text-[10px] text-[#6B7280] mb-2">Tentativas vs Aceitações ao longo do tempo</Text>
-      
-      <View className="flex-row justify-center items-center gap-4 mb-2">
-        <View className="flex-row items-center"><View className="w-2 h-2 rounded-full bg-gray-400 mr-1"/><Text className="text-[9px]">Tentativas</Text></View>
-        <View className="flex-row items-center"><View className="w-2 h-2 rounded-full bg-[#528F33] mr-1"/><Text className="text-[9px]">Aceitações</Text></View>
-      </View>
+      {tentativas === 0 ? (
+        <View className="h-16 w-full rounded-[10px] bg-[#F3F7EE] items-center justify-center">
+          <Text className="text-[11px] text-[#6B6554]">
+            Nenhum registro disponível no período.
+          </Text>
+        </View>
+      ) : (
+        <View className="gap-3">
+          {dados.map(
+            (item) => (
+              <View
+                key={
+                  item.label
+                }
+              >
+                <View className="flex-row justify-between items-center mb-1">
+                  <Text className="text-[10px] font-medium text-[#212134]">
+                    {
+                      item.label
+                    }
+                  </Text>
 
-      <View className="relative h-20 border-b border-l border-gray-100 flex-row items-end justify-between px-2 pb-1">
-        {[1, 2, 3, 4, 5].map((_, i) => (
-          <View key={i} className="items-center">
-            <View className={`w-1.5 h-1.5 rounded-full bg-[#528F33] absolute bottom-[${40 + (i * 10)}%]`}/>
-            <View className={`w-1.5 h-1.5 rounded-full bg-gray-400 absolute bottom-[${60 + (i * 5)}%]`}/>
-            <Text className="text-[8px] text-[#6B7280] mt-16">0{i+1}/04</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
+                  <Text className="text-[10px] font-bold text-[#212134]">
+                    {
+                      item.valor
+                    }{' '}
+                    (
+                    {
+                      item.percentual
+                    }
+                    %)
+                  </Text>
+                </View>
 
-export function ProgressSaudaveis() {
-  return (
-    <View className="flex-1 justify-center">
-      <Text className="text-[13px] font-bold text-[#212134] mb-4">Alimentos saudáveis vs não saudáveis</Text>
-      
-      <View className="h-6 w-full rounded-md flex-row overflow-hidden mb-3">
-        <View className="h-full bg-[#528F33] justify-center items-center" style={{ width: '70%' }}>
-          <Text className="text-white font-bold text-[11px]">70%</Text>
+                <View className="h-2 bg-[#F3F7EE] rounded-full overflow-hidden">
+                  <View
+                    className="h-full rounded-full"
+                    style={{
+                      width:
+                        `${item.percentual}%`,
+                      backgroundColor:
+                        item.color,
+                    }}
+                  />
+                </View>
+              </View>
+            )
+          )}
         </View>
-        <View className="h-full bg-[#D9534F] justify-center items-center" style={{ width: '30%' }}>
-          <Text className="text-white font-bold text-[11px]">30%</Text>
-        </View>
-      </View>
-      
-      <View className="flex-row justify-between mt-2">
-        <View className="flex-1 pr-2">
-          <View className="flex-row items-center mb-1">
-            <View className="w-2.5 h-2.5 rounded-full bg-[#528F33] mr-2" />
-            <Text className="text-[11px] font-bold text-[#4B5563]">Alimentos saudáveis (70%)</Text>
-          </View>
-          <Text className="text-[9px] text-[#6B7280] leading-tight">Frutas, verduras, proteínas magras, cereais integrais.</Text>
-        </View>
-        <View className="flex-1 pl-2 border-l border-gray-100">
-          <View className="flex-row items-center mb-1">
-            <View className="w-2.5 h-2.5 rounded-full bg-[#D9534F] mr-2" />
-            <Text className="text-[11px] font-bold text-[#4B5563]">Alimentos não saudáveis (30%)</Text>
-          </View>
-          <Text className="text-[9px] text-[#6B7280] leading-tight">Industrializados, frituras, doces, refrigerantes.</Text>
-        </View>
-      </View>
+      )}
     </View>
   );
 }

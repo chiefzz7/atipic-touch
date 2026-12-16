@@ -1,10 +1,14 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+
+import {
+  View,
+  Text,
+} from 'react-native';
 
 export default function Footer() {
   return (
-    <View className="absolute bottom-5 w-full items-center">
-      <Text className="text-[12px] text-[#111827]">
+    <View className="w-full py-4 items-center justify-center bg-transparent">
+      <Text className="text-[12px] text-[#6B6554] text-center">
         © 2026 AtipicTouch. Todos os direitos reservados
       </Text>
     </View>
