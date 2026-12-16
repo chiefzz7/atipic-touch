@@ -5,10 +5,7 @@ import {
   Text,
 } from 'react-native';
 
-import {
-  Feather,
-} from '@expo/vector-icons';
-
+import Feather from '@expo/vector-icons/Feather';
 
 export default function StatCard({
   title,
@@ -22,22 +19,21 @@ export default function StatCard({
     trend !== undefined &&
     trendValue !== undefined;
 
-  const isPositive = trend === 'up';
-
+  const isPositive =
+    trend === 'up';
 
   return (
-    <View className="flex-1 min-w-[220px] bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+    <View className="flex-1 min-w-[220px] bg-white p-5 rounded-[14px] border border-[#DCE7D2] shadow-card">
       <View className="flex-row items-center justify-between mb-4">
-
-        <Text className="text-[13px] font-bold text-[#6B7280]">
+        <Text className="text-[13px] font-bold text-[#6B6554]">
           {title}
         </Text>
-
 
         <View
           className="w-10 h-10 rounded-full items-center justify-center"
           style={{
-            backgroundColor: `${color}15`,
+            backgroundColor:
+              `${color}18`,
           }}
         >
           <Feather
@@ -52,8 +48,7 @@ export default function StatCard({
         {value}
       </Text>
 
-
-      {hasTrend && (
+      {hasTrend ? (
         <View className="flex-row items-center mt-2">
           <Feather
             name={
@@ -79,7 +74,7 @@ export default function StatCard({
             {trendValue}
           </Text>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

@@ -1,4 +1,5 @@
 import { getToken } from "../auth/auth";
+import { invalidateCache } from "../cache/cache";
 
 const API_URL = "https://atipic-touch-devlop.onrender.com";
 
@@ -7,12 +8,13 @@ const API_URL = "https://atipic-touch-devlop.onrender.com";
  *
  * Endpoint: POST /api/feeding-logs/
  */
-export async function createFeedingLog({
+async function createFeedingLogRequest({
   criancaId,
   alimentoId,
   reacao,
   origem = "MANUAL",
   feedbacks = [],
+  caracteristicasAlimento = null,
 }) {
   console.log("========== CRIAR FEEDING LOG ==========");
   console.log("CRIANÇA ID:", criancaId);
@@ -20,6 +22,7 @@ export async function createFeedingLog({
   console.log("REAÇÃO:", reacao);
   console.log("ORIGEM:", origem);
   console.log("FEEDBACKS:", feedbacks);
+  console.log("CARACTERÍSTICAS DA REFEIÇÃO:", caracteristicasAlimento);
 
   if (!criancaId) {
     throw new Error("O ID da criança é obrigatório.");
@@ -48,6 +51,15 @@ export async function createFeedingLog({
     origem,
     feedbacks,
   };
+
+  // Ajustes feitos pela mãe valem somente para esta refeição
+  // (não alteram o cadastro do alimento). Só é enviado se houver edição.
+  if (
+    caracteristicasAlimento &&
+    Object.keys(caracteristicasAlimento).length > 0
+  ) {
+    payload.caracteristicasAlimento = caracteristicasAlimento;
+  }
 
   console.log("PAYLOAD:", payload);
 
@@ -93,4 +105,12 @@ export async function createFeedingLog({
   } catch {
     throw new Error("A API retornou uma resposta inválida.");
   }
+}
+
+export async function createFeedingLog(...args) {
+  const result = await createFeedingLogRequest(...args);
+
+  invalidateCache("logs");
+
+  return result;
 }

@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, {
+  useState,
+} from 'react';
+
 import {
   View,
   Text,
@@ -6,100 +9,144 @@ import {
   Image,
   ScrollView,
 } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+
+import {
+  Link,
+  useRouter,
+} from 'expo-router';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import GoogleButton from '../../components/ui/GoogleButton';
 import Footer from '../../components/ui/Footer';
+import { useSettings } from '../../context/SettingsContext';
 
 export default function LoginScreen() {
-  const router = useRouter();
+  const router =
+    useRouter();
 
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { reload } = useSettings();
 
-  const handleLogin = async () => {
-    if (!email || !senha) {
-      window.alert(
-        'Atenção\n\nPor favor, preencha todos os campos.'
-      );
-      return;
-    }
+  const [
+    email,
+    setEmail,
+  ] = useState('');
 
-    setLoading(true);
+  const [
+    senha,
+    setSenha,
+  ] = useState('');
 
-    try {
-      const response = await fetch(
-        'http://localhost:8000/api/auth/login',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email,
-            senha,
-          }),
-        }
-      );
+  const [
+    loading,
+    setLoading,
+  ] = useState(false);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.detail || 'Erro ao realizar login.'
-        );
-      }
-
-      if (data.perfil !== 'PROFISSIONAL') {
+  const handleLogin =
+    async () => {
+      if (
+        !email ||
+        !senha
+      ) {
         window.alert(
-          'Acesso Restrito\n\nEste portal é exclusivo para profissionais'
+          'Atenção\n\nPor favor, preencha todos os campos.'
         );
+
         return;
       }
 
-      await AsyncStorage.setItem(
-        '@atipictouch:token',
-        data.access_token
-      );
+      setLoading(true);
 
-      await AsyncStorage.setItem(
-        '@atipictouch:user_id',
-        data.usuario_id
-      );
+      try {
+        const response =
+          await fetch(
+            'https://atipic-touch-devlop.onrender.com/api/auth/login',
+            {
+              method:
+                'POST',
+              headers: {
+                'Content-Type':
+                  'application/json',
+              },
+              body:
+                JSON.stringify(
+                  {
+                    email,
+                    senha,
+                  }
+                ),
+            }
+          );
 
-      await AsyncStorage.setItem(
-        '@atipictouch:perfil',
-        data.perfil
-      );
+        const data =
+          await response.json();
 
-      router.replace('/patients');
+        if (!response.ok) {
+          throw new Error(
+            data.detail ||
+              'Erro ao realizar login.'
+          );
+        }
 
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Erro inesperado ao realizar login.';
+        if (
+          data.perfil !==
+          'PROFISSIONAL'
+        ) {
+          window.alert(
+            'Acesso Restrito\n\nEste portal é exclusivo para profissionais'
+          );
 
-      window.alert(
-        `Erro de Autenticação\n\n${message}`
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+          return;
+        }
+
+        await AsyncStorage.setItem(
+          '@atipictouch:token',
+          data.access_token
+        );
+
+        await AsyncStorage.setItem(
+          '@atipictouch:user_id',
+          data.usuario_id
+        );
+
+        await AsyncStorage.setItem(
+          '@atipictouch:perfil',
+          data.perfil
+        );
+
+        await reload();
+
+        router.replace(
+          '/patients'
+        );
+      } catch (error) {
+        const message =
+          error instanceof
+          Error
+            ? error.message
+            : 'Erro inesperado ao realizar login.';
+
+        window.alert(
+          `Erro de Autenticação\n\n${message}`
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
 
   return (
-    <View className="flex-1 min-h-screen bg-[#FDFFF1]">
+    <View className="flex-1 min-h-screen bg-[#FFFCEF]">
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,
-          justifyContent: 'center',
+          justifyContent:
+            'center',
         }}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={
+          false
+        }
         className="w-full"
       >
         <View className="w-full max-w-[1100px] mx-auto flex-1 flex-col md:flex-row items-center justify-center gap-8 lg:gap-16 px-6 py-8 md:py-12">
@@ -108,7 +155,7 @@ export default function LoginScreen() {
               AtipicTouch
             </Text>
 
-            <Text className="text-[14px] md:text-[15px] text-[#6B7280] text-center md:text-left leading-relaxed mb-6">
+            <Text className="text-[14px] md:text-[15px] text-[#6B6554] text-center md:text-left leading-relaxed mb-6">
               Sistema IoT para auxílio de mães de crianças não verbais com seletividade alimentar
             </Text>
 
@@ -122,13 +169,12 @@ export default function LoginScreen() {
           </View>
 
           <View className="flex-1 w-full max-w-[440px] items-center justify-center">
-            <View className="bg-white rounded-2xl w-full p-6 md:p-8 shadow-sm border border-gray-100">
-
+            <View className="bg-[#F3F7EE] rounded-[10px] w-full p-6 md:p-8 border border-[#A3C78B]">
               <Text className="text-2xl md:text-[26px] font-bold text-[#212134] text-center mb-1.5">
                 Bem-vindo(a) de volta!
               </Text>
 
-              <Text className="text-[13px] md:text-[14px] text-[#9CA3AF] text-center mb-6">
+              <Text className="text-[13px] md:text-[14px] text-[#6B6554] text-center mb-6">
                 Faça login para acessar o painel do especialista
               </Text>
 
@@ -138,7 +184,9 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={
+                  setEmail
+                }
               />
 
               <Input
@@ -146,39 +194,70 @@ export default function LoginScreen() {
                 placeholder="Digite sua senha"
                 secureTextEntry
                 value={senha}
-                onChangeText={setSenha}
+                onChangeText={
+                  setSenha
+                }
+                onSubmitEditing={
+                  handleLogin
+                }
               />
 
               <View className="w-full mt-2">
                 <Button
-                  title={loading ? 'Autenticando...' : 'Entrar'}
-                  onPress={handleLogin}
-                  disabled={loading}
+                  title={
+                    loading
+                      ? 'Autenticando...'
+                      : 'Entrar'
+                  }
+                  loading={loading}
+                  onPress={
+                    handleLogin
+                  }
+                  disabled={
+                    loading
+                  }
                 />
               </View>
 
               <TouchableOpacity className="mb-5">
-                <Text className="text-center text-xs md:text-sm text-[#4B5563] font-medium hover:underline">
+                <Text className="text-center text-xs md:text-sm text-[#212134] font-medium hover:text-[#528F33] transition-colors">
                   Esqueceu sua senha?
                 </Text>
               </TouchableOpacity>
 
               <GoogleButton />
 
-              <Link href="/register" asChild>
+              <Link
+                href="/register"
+                asChild
+              >
                 <TouchableOpacity className="mt-2">
-                  <Text className="text-center text-xs md:text-sm text-[#9CA3AF]">
+                  <Text className="text-center text-xs md:text-sm text-[#6B6554]">
                     Não tem uma conta?{' '}
-                    <Text className="text-[#528F33] font-bold hover:underline">
+
+                    <Text className="text-[#528F33] font-bold">
                       Clique aqui para criar uma
                     </Text>
                   </Text>
                 </TouchableOpacity>
               </Link>
 
+              <Link
+                href="/sobre"
+                asChild
+              >
+                <TouchableOpacity className="mt-4">
+                  <Text className="text-center text-xs md:text-sm text-[#6B6554]">
+                    Quer conhecer o projeto?{' '}
+
+                    <Text className="text-[#528F33] font-bold">
+                      Veja a apresentação
+                    </Text>
+                  </Text>
+                </TouchableOpacity>
+              </Link>
             </View>
           </View>
-
         </View>
       </ScrollView>
 
